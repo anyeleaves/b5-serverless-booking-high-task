@@ -1,0 +1,8 @@
+Command: node scripts/reproduce.mjs
+Working directory: <repo-root>\clawhunt-b5-serverless-booking-high-task\workspace
+Exit code: 1
+
+reproduced defects:
+- timezone filter: status=200, earlySlot=false, allLocalDate=false
+- cursor pagination: second page missing or repeats the first page
+- Idempotency-Key retry: missing, rejected, or returned a different appointment

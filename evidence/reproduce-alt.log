@@ -1,0 +1,5 @@
+Command: node scripts/reproduce.mjs
+Working directory: <repo-root>\_next_build\srv-alt
+Exit code: 0
+
+all reproduction checks passed

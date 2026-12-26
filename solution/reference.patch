@@ -1,0 +1,339 @@
+diff --git a/functions/appointments.mjs b/functions/appointments.mjs
+index 9424544..979f4a4 100644
+--- a/functions/appointments.mjs
++++ b/functions/appointments.mjs
+@@ -1,4 +1,11 @@
+-import { HttpError, json, parseJsonBody, queryParam, errorResponse } from '../lib/http.mjs';
++import {
++  HttpError,
++  json,
++  getHeader,
++  parseJsonBody,
++  queryParam,
++  errorResponse,
++} from '../lib/http.mjs';
+ import { getAuthUser } from '../lib/auth.mjs';
+ import { getStore } from '../lib/store.mjs';
+ 
+@@ -18,6 +25,22 @@ function compareAppointments(a, b) {
+   return String(a.startUtc || '').localeCompare(String(b.startUtc || '')) || a.id.localeCompare(b.id);
+ }
+ 
++// One process, one simulated datastore: serialize booking attempts so the
++// datastore's check-then-write sequence cannot interleave, and remember the
++// first successful result per (user, Idempotency-Key) for safe retries.
++let bookingTail = Promise.resolve();
++const idempotencyByUser = new Map();
++const CONFIRMED_LIMIT = 4;
++
++function withBookingLock(task) {
++  const run = bookingTail.then(task, task);
++  bookingTail = run.then(
++    () => undefined,
++    () => undefined,
++  );
++  return run;
++}
++
+ export async function handler(event) {
+   try {
+     const user = getAuthUser(event);
+@@ -38,23 +61,58 @@ export async function handler(event) {
+     }
+ 
+     if (method === 'POST' && /^\/api\/appointments\/?$/.test(path)) {
++      const idempotencyHeader = getHeader(event, 'idempotency-key');
++      if (typeof idempotencyHeader !== 'string' || idempotencyHeader.trim() === '') {
++        throw new HttpError(400, 'IDEMPOTENCY_KEY_REQUIRED', 'Idempotency-Key header is required');
++      }
++      const idempotencyKey = idempotencyHeader.trim();
++
+       const body = parseJsonBody(event);
+       if (typeof body.slotId !== 'string' || body.slotId.trim() === '') {
+         throw new HttpError(400, 'INVALID_SLOT_ID', 'slotId is required');
+       }
+-      const slot = store.getSlot(body.slotId);
+-      if (!slot) throw new HttpError(404, 'SLOT_NOT_FOUND', 'Slot not found');
++      const slotId = body.slotId;
++      const mapKey = `${user.id}:${idempotencyKey}`;
++
++      const result = await withBookingLock(async () => {
++        const existing = idempotencyByUser.get(mapKey);
++        if (existing) {
++          if (existing.slotId !== slotId) {
++            throw new HttpError(
++              409,
++              'IDEMPOTENCY_CONFLICT',
++              'This Idempotency-Key was already used for a different slot',
++            );
++          }
++          return { appointment: existing.appointment, replay: true };
++        }
++
++        const slot = store.getSlot(slotId);
++        if (!slot) throw new HttpError(404, 'SLOT_NOT_FOUND', 'Slot not found');
++        const confirmed = store.listAppointmentsForUser(user.id, { status: 'confirmed' }).length;
++        if (confirmed >= CONFIRMED_LIMIT) {
++          throw new HttpError(
++            409,
++            'BOOKING_LIMIT_REACHED',
++            'Confirmed appointment limit reached for this user',
++          );
++        }
++        const appointment = await store.createAppointment({ userId: user.id, slotId: slot.id });
++        idempotencyByUser.set(mapKey, { slotId: slot.id, appointment });
++        return { appointment, replay: false };
++      });
+ 
+-      // BUG (exercise): no Idempotency-Key handling and no serialization around
+-      // the datastore's check-then-write sequence.
+-      const appointment = await store.createAppointment({ userId: user.id, slotId: slot.id });
+-      return json(201, { appointment: enrich(store, appointment) });
++      return json(result.replay ? 200 : 201, {
++        appointment: enrich(store, result.appointment),
++      });
+     }
+ 
+     const cancelMatch = /^\/api\/appointments\/([^/]+)\/cancel\/?$/.exec(path);
+     if (method === 'POST' && cancelMatch) {
+       const id = decodeURIComponent(cancelMatch[1]);
+-      const appointment = store.cancelAppointment({ appointmentId: id, userId: user.id });
++      const appointment = await withBookingLock(async () =>
++        store.cancelAppointment({ appointmentId: id, userId: user.id }),
++      );
+       return json(200, { appointment: enrich(store, appointment) });
+     }
+ 
+diff --git a/functions/slots.mjs b/functions/slots.mjs
+index 043ab9d..8ee8be9 100644
+--- a/functions/slots.mjs
++++ b/functions/slots.mjs
+@@ -1,13 +1,41 @@
+ import { HttpError, json, queryParam, errorResponse } from '../lib/http.mjs';
+ import { getStore } from '../lib/store.mjs';
+-import { localDateForInstant } from '../lib/time.mjs';
++import { isValidDateString, isValidTimeZone, localDateForInstant } from '../lib/time.mjs';
+ 
+ function compareSlots(a, b) {
+   return a.startUtc.localeCompare(b.startUtc) || a.id.localeCompare(b.id);
+ }
+ 
+-function encodeCursor(slot) {
+-  return Buffer.from(JSON.stringify({ startUtc: slot.startUtc, id: slot.id }), 'utf8').toString('base64url');
++function encodeCursor(slot, query) {
++  const payload = {
++    v: 1,
++    serviceId: query.serviceId,
++    date: query.date,
++    tz: query.tz,
++    startUtc: slot.startUtc,
++    id: slot.id,
++  };
++  return Buffer.from(JSON.stringify(payload), 'utf8').toString('base64url');
++}
++
++function decodeCursor(cursor) {
++  try {
++    const parsed = JSON.parse(Buffer.from(String(cursor), 'base64url').toString('utf8'));
++    if (
++      !parsed ||
++      parsed.v !== 1 ||
++      typeof parsed.serviceId !== 'string' ||
++      typeof parsed.date !== 'string' ||
++      typeof parsed.tz !== 'string' ||
++      typeof parsed.startUtc !== 'string' ||
++      typeof parsed.id !== 'string'
++    ) {
++      throw new Error('bad cursor shape');
++    }
++    return parsed;
++  } catch {
++    throw new HttpError(400, 'INVALID_CURSOR', 'cursor is invalid');
++  }
+ }
+ 
+ export async function handler(event) {
+@@ -19,13 +47,16 @@ export async function handler(event) {
+     const serviceId = queryParam(event, 'serviceId');
+     const date = queryParam(event, 'date');
+     const timeZone = queryParam(event, 'tz');
+-    const cursor = queryParam(event, 'cursor'); // BUG (exercise): accepted but not applied
++    const cursor = queryParam(event, 'cursor');
+ 
+     if (!serviceId) throw new HttpError(400, 'MISSING_SERVICE_ID', 'serviceId is required');
+-    if (!date || !/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+-      throw new HttpError(400, 'INVALID_DATE', 'date must be YYYY-MM-DD');
++    if (!date || !isValidDateString(date)) {
++      throw new HttpError(400, 'INVALID_DATE', 'date must be a valid YYYY-MM-DD');
+     }
+     if (!timeZone) throw new HttpError(400, 'MISSING_TIMEZONE', 'tz is required');
++    if (!isValidTimeZone(timeZone)) {
++      throw new HttpError(400, 'INVALID_TIMEZONE', 'tz must be a valid IANA timezone');
++    }
+ 
+     const limitRaw = queryParam(event, 'limit');
+     const limit = limitRaw === undefined ? 10 : Number(limitRaw);
+@@ -38,14 +69,23 @@ export async function handler(event) {
+       throw new HttpError(404, 'SERVICE_NOT_FOUND', 'Service not found');
+     }
+ 
+-    const matched = store
++    let matched = store
+       .slotsForService(serviceId)
+-      // The exercise bug: localDateForInstant currently returns the UTC date.
+       .filter((slot) => localDateForInstant(slot.startUtc, timeZone) === date)
+       .sort(compareSlots);
+ 
+-    // BUG (exercise): every request starts from the first item, so nextCursor
+-    // never advances the page.
++    if (cursor !== undefined && cursor !== '') {
++      const after = decodeCursor(cursor);
++      if (after.serviceId !== serviceId || after.date !== date || after.tz !== timeZone) {
++        throw new HttpError(400, 'INVALID_CURSOR', 'cursor does not match this query');
++      }
++      matched = matched.filter(
++        (slot) =>
++          slot.startUtc > after.startUtc ||
++          (slot.startUtc === after.startUtc && slot.id > after.id),
++      );
++    }
++
+     const page = matched.slice(0, limit);
+     const items = page.map((slot) => ({
+       id: slot.id,
+@@ -54,7 +94,10 @@ export async function handler(event) {
+       endUtc: slot.endUtc,
+       available: store.isSlotAvailable(slot.id),
+     }));
+-    const nextCursor = matched.length > limit && page.length > 0 ? encodeCursor(page[page.length - 1]) : null;
++    const nextCursor =
++      matched.length > limit && page.length > 0
++        ? encodeCursor(page[page.length - 1], { serviceId, date, tz: timeZone })
++        : null;
+ 
+     return json(200, { items, nextCursor });
+   } catch (err) {
+diff --git a/lib/time.mjs b/lib/time.mjs
+index 14fc534..a4efd46 100644
+--- a/lib/time.mjs
++++ b/lib/time.mjs
+@@ -1,15 +1,31 @@
+-// Time-zone helpers.
+-// BUG (exercise): localDateForInstant ignores the timezone and uses the UTC date.
+-
+ export function localDateForInstant(isoString, timeZone) {
+-  return String(isoString).slice(0, 10);
++  const parts = new Intl.DateTimeFormat('en-US', {
++    timeZone,
++    year: 'numeric',
++    month: '2-digit',
++    day: '2-digit',
++  }).formatToParts(new Date(isoString));
++  const values = Object.fromEntries(parts.map((part) => [part.type, part.value]));
++  return `${values.year}-${values.month}-${values.day}`;
+ }
+ 
+ export function isValidTimeZone(timeZone) {
++  if (typeof timeZone !== 'string' || timeZone.length === 0) return false;
+   try {
+     new Intl.DateTimeFormat('en-US', { timeZone });
+-    return typeof timeZone === 'string' && timeZone.length > 0;
++    return true;
+   } catch {
+     return false;
+   }
+ }
++
++export function isValidDateString(value) {
++  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
++  const [year, month, day] = value.split('-').map(Number);
++  const date = new Date(Date.UTC(year, month - 1, day));
++  return (
++    date.getUTCFullYear() === year &&
++    date.getUTCMonth() === month - 1 &&
++    date.getUTCDate() === day
++  );
++}
+diff --git a/public/api-client.mjs b/public/api-client.mjs
+index dd0936b..b419be4 100644
+--- a/public/api-client.mjs
++++ b/public/api-client.mjs
+@@ -1,6 +1,3 @@
+-// Browser/Node-friendly API client for the demo booking service.
+-// The page uses this module; tests can inject a fake fetch implementation.
+-
+ export class ApiError extends Error {
+   constructor(message, status, code, payload) {
+     super(message);
+@@ -18,13 +15,7 @@ function joinUrl(baseUrl, path) {
+ 
+ export function createApiClient({ baseUrl = '', fetchImpl = globalThis.fetch } = {}) {
+   async function request(path, options = {}) {
+-    let response;
+-    try {
+-      response = await fetchImpl(joinUrl(baseUrl, path), options);
+-    } catch (err) {
+-      // Preserve the network failure as a non-API error. The page treats it as retriable.
+-      throw err;
+-    }
++    const response = await fetchImpl(joinUrl(baseUrl, path), options);
+ 
+     let payload = null;
+     try {
+@@ -57,12 +48,10 @@ export function createApiClient({ baseUrl = '', fetchImpl = globalThis.fetch } =
+     async listSlots({ serviceId, date, tz, cursor, limit } = {}) {
+       const params = new URLSearchParams();
+       params.set('serviceId', serviceId);
+-      // BUG (exercise): converts the user's local calendar date to a UTC date.
+-      const utcDate = new Date(`${date}T00:00:00`).toISOString().slice(0, 10);
+-      params.set('date', utcDate);
++      params.set('date', date);
+       params.set('tz', tz);
++      if (cursor) params.set('cursor', cursor);
+       if (limit !== undefined) params.set('limit', String(limit));
+-      // BUG (exercise): the cursor is not forwarded to the API.
+       return request(`/api/slots?${params.toString()}`);
+     },
+ 
+diff --git a/public/app.mjs b/public/app.mjs
+index 2f0dd68..e9058d4 100644
+--- a/public/app.mjs
++++ b/public/app.mjs
+@@ -152,7 +152,13 @@ async function loadSlots({ append = false } = {}) {
+       cursor: append ? nextCursor : undefined,
+       limit: 10,
+     });
+-    currentSlots = append ? currentSlots.concat(data.items || []) : data.items || [];
++    const incoming = data.items || [];
++    if (append) {
++      const seen = new Set(currentSlots.map((slot) => slot.id));
++      currentSlots = currentSlots.concat(incoming.filter((slot) => !seen.has(slot.id)));
++    } else {
++      currentSlots = incoming;
++    }
+     nextCursor = data.nextCursor || null;
+     renderSlots();
+     loadMoreBtn.hidden = !nextCursor;
+@@ -173,9 +179,10 @@ async function submitBooking(slotId) {
+     return;
+   }
+ 
+-  // BUG (exercise): a new Idempotency-Key is created on every call, so the
+-  // retry button below sends a different key than the first attempt.
+-  const idempotencyKey = crypto.randomUUID();
++  if (!pendingBooking || pendingBooking.slotId !== slotId) {
++    pendingBooking = { slotId, idempotencyKey: crypto.randomUUID() };
++  }
++  const { idempotencyKey } = pendingBooking;
+   setMessage('正在预约…');
+ 
+   try {
+@@ -191,8 +198,6 @@ async function submitBooking(slotId) {
+       setMessage(`预约失败：${err.message}`, 'error');
+       await loadSlots();
+     } else {
+-      // BUG (exercise): only the slot id is remembered; the key is lost.
+-      pendingBooking = { slotId };
+       retryBtn.hidden = false;
+       setMessage('网络异常，请点击重试。', 'error');
+     }

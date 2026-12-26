@@ -1,0 +1,13 @@
+Command: python verifier/e2e/browser_test.py
+Working directory: <repo-root>\clawhunt-b5-serverless-booking-high-task
+Exit code: 1
+
+FAIL browser smoke test: wrong date sent: http://127.0.0.1:55895/api/slots?serviceId=svc_001&date=2027-01-04&tz=Asia%2FShanghai&limit=10
+Traceback (most recent call last):
+  File "<repo-root>\clawhunt-b5-serverless-booking-high-task\verifier\e2e\browser_test.py", line 190, in <module>
+    main()
+    ~~~~^^
+  File "<repo-root>\clawhunt-b5-serverless-booking-high-task\verifier\e2e\browser_test.py", line 101, in main
+    assert query.get("date") == ["2027-01-05"], f"wrong date sent: {response_url}"
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: wrong date sent: http://127.0.0.1:55895/api/slots?serviceId=svc_001&date=2027-01-04&tz=Asia%2FShanghai&limit=10

@@ -1,0 +1,7 @@
+{
+  "normalization": "sha256 of UTF-8 bytes with CRLF normalized to LF",
+  "files": {
+    "lib/store.mjs": "ab84b891ae879c1873f4a09a0dc592ab164572e9856d0e543322ac80965f89aa",
+    "data/seed.mjs": "37f187785bc3da4c5c3798fdbbc31baee63595e597359ee434826b1d4d9db677"
+  }
+}

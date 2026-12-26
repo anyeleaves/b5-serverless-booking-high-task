@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>在线预约</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <main class="app">
+      <header class="hero">
+        <p class="eyebrow">Demo booking app</p>
+        <h1>在线预约</h1>
+        <p class="sub">按你所在时区查看服务时段并预约。</p>
+      </header>
+
+      <section class="panel" aria-labelledby="slots-heading">
+        <div class="row">
+          <label>
+            服务
+            <select id="service"></select>
+          </label>
+          <label>
+            日期
+            <input id="date" type="date" value="2027-01-05" />
+          </label>
+          <button id="refresh" type="button">查询时段</button>
+        </div>
+        <p class="tz">当前时区：<span id="timezone"></span></p>
+        <div id="message" class="message" role="status" aria-live="polite"></div>
+        <button id="retry" type="button" hidden>重试</button>
+        <div id="slots" class="slots" aria-live="polite"></div>
+        <button id="load-more" type="button" hidden>加载更多</button>
+      </section>
+
+      <section class="panel" aria-labelledby="appointments-heading">
+        <h2 id="appointments-heading">我的预约</h2>
+        <div id="appointments" class="appointments" aria-live="polite"></div>
+      </section>
+
+      <footer class="footer">
+        <label>
+          演示 token
+          <input id="token" type="text" value="demo-token-user1" size="24" />
+        </label>
+      </footer>
+    </main>
+    <script type="module" src="./app.mjs"></script>
+  </body>
+</html>

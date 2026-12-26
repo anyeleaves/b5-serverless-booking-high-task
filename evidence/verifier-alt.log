@@ -1,0 +1,28 @@
+Command: node verifier/run.mjs
+Working directory: <repo-root>\clawhunt-b5-serverless-booking-high-task
+Exit code: 0
+
+✔ health endpoint and static page are reachable (110.013ms)
+✔ services search and sorting are preserved (22.9191ms)
+✔ every returned slot belongs to the requested local date for many time zones (280.5192ms)
+✔ slot query validation rejects bad dates, time zones, limits, and services (95.202ms)
+✔ cursor pagination covers every slot once and in stable order (168.3492ms)
+✔ idempotency: retries replay, conflicts do not duplicate, and missing key is rejected (162.0354ms)
+✔ concurrent bookings serialize: same key creates one, different keys create exactly one (142.4356ms)
+✔ auth, listing isolation, cancel ownership, and slot release regressions (76.8897ms)
+✔ per-user confirmed appointment limit is enforced and cancel releases capacity (191.2161ms)
+✔ client forwards the calendar date unchanged and forwards cursor/tz/limit (54.6269ms)
+✔ client sends the Idempotency-Key and auth headers on booking (0.7187ms)
+✔ client surfaces API errors with status and code (0.4351ms)
+✔ handler modules themselves implement local-date filtering (37.4678ms)
+✔ handler modules themselves implement cursor pagination (26.0173ms)
+✔ handler modules themselves require and honor Idempotency-Key (42.52ms)
+✔ handler enforces the per-user confirmed appointment limit and cancel releases capacity (107.1043ms)
+ℹ tests 16
+ℹ suites 0
+ℹ pass 16
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1339.91

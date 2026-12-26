@@ -1,0 +1,64 @@
+Command: node --test tests/visible.test.mjs
+Working directory: <repo-root>\clawhunt-b5-serverless-booking-high-task\workspace
+Exit code: 1
+
+✔ existing service search and price sort keeps working (9.4339ms)
+✔ existing appointment endpoints require authentication (0.2461ms)
+✖ slots are filtered by the requested local calendar date (0.6904ms)
+✖ cursor pagination returns a different, non-overlapping next page (0.4175ms)
+✖ retrying a booking with the same Idempotency-Key returns the same appointment (25.6309ms)
+ℹ tests 5
+ℹ suites 0
+ℹ pass 2
+ℹ fail 3
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 110.7667
+
+✖ failing tests:
+
+test at tests\visible.test.mjs:53:1
+✖ slots are filtered by the requested local calendar date (0.6904ms)
+  AssertionError [ERR_ASSERTION]: the 00:30 Asia/Shanghai slot must be included on 2027-01-05
+      at TestContext.<anonymous> (file:///C:/Users/<user>/Desktop/%E5%B8%AE%E6%88%91%E6%8C%A3%E9%92%B1/clawhunt-b5-serverless-booking-high-task/workspace/tests/visible.test.mjs:63:10)
+      at async Test.run (node:internal/test_runner/test:1313:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:897:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at tests\visible.test.mjs:72:1
+✖ cursor pagination returns a different, non-overlapping next page (0.4175ms)
+  AssertionError [ERR_ASSERTION]: second page must not repeat the first page
+      at TestContext.<anonymous> (file:///C:/Users/<user>/Desktop/%E5%B8%AE%E6%88%91%E6%8C%A3%E9%92%B1/clawhunt-b5-serverless-booking-high-task/workspace/tests/visible.test.mjs:96:10)
+      at async Test.run (node:internal/test_runner/test:1313:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:897:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at tests\visible.test.mjs:102:1
+✖ retrying a booking with the same Idempotency-Key returns the same appointment (25.6309ms)
+  AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:
+  
+    assert.ok(second.status === 200 || second.status === 201)
+  
+      at TestContext.<anonymous> (file:///C:/Users/<user>/Desktop/%E5%B8%AE%E6%88%91%E6%8C%A3%E9%92%B1/clawhunt-b5-serverless-booking-high-task/workspace/tests/visible.test.mjs:130:10)
+      at async Test.run (node:internal/test_runner/test:1313:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:897:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }

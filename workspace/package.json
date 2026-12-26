@@ -1,0 +1,14 @@
+{
+  "name": "booking-serverless-api-integration",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Initial workspace for a small serverless-style booking app with API and browser client.",
+  "scripts": {
+    "start": "node scripts/dev-server.mjs",
+    "test": "node --test tests/visible.test.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

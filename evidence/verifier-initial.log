@@ -1,0 +1,313 @@
+Command: node verifier/run.mjs
+Working directory: <repo-root>\clawhunt-b5-serverless-booking-high-task
+Exit code: 1
+
+✔ health endpoint and static page are reachable (108.9222ms)
+✔ services search and sorting are preserved (14.0063ms)
+✖ every returned slot belongs to the requested local date for many time zones (33.3884ms)
+✖ slot query validation rejects bad dates, time zones, limits, and services (2.0894ms)
+✖ cursor pagination covers every slot once and in stable order (450.8762ms)
+✖ idempotency: retries replay, conflicts do not duplicate, and missing key is rejected (45.869ms)
+✖ concurrent bookings serialize: same key creates one, different keys create exactly one (31.5775ms)
+✔ auth, listing isolation, cancel ownership, and slot release regressions (94.0674ms)
+✖ per-user confirmed appointment limit is enforced and cancel releases capacity (154.6821ms)
+✖ client forwards the calendar date unchanged and forwards cursor/tz/limit (51.5917ms)
+✔ client sends the Idempotency-Key and auth headers on booking (0.93ms)
+✔ client surfaces API errors with status and code (0.3964ms)
+✖ handler modules themselves implement local-date filtering (16.7042ms)
+✖ handler modules themselves implement cursor pagination (3.0538ms)
+✖ handler modules themselves require and honor Idempotency-Key (23.4903ms)
+✖ handler enforces the per-user confirmed appointment limit and cancel releases capacity (95.529ms)
+ℹ tests 16
+ℹ suites 0
+ℹ pass 5
+ℹ fail 11
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1012.0042
+
+✖ failing tests:
+
+test at verifier\api.test.mjs:60:1
+✖ every returned slot belongs to the requested local date for many time zones (33.3884ms)
+  AssertionError [ERR_ASSERTION]: slot set for Asia/Shanghai
+  + actual - expected
+  ... Skipped lines
+  
+    [
+  -   'slot_svc_001_20270104T160000Z',
+  -   'slot_svc_001_20270104T163000Z',
+  -   'slot_svc_001_20270104T170000Z',
+  -   'slot_svc_001_20270104T173000Z',
+  -   'slot_svc_001_20270104T180000Z',
+  -   'slot_svc_001_20270104T183000Z',
+  -   'slot_svc_001_20270104T190000Z',
+  -   'slot_svc_001_20270104T193000Z',
+  -   'slot_svc_001_20270104T200000Z',
+  -   'slot_svc_001_20270104T203000Z',
+  -   'slot_svc_001_20270104T210000Z',
+  -   'slot_svc_001_20270104T213000Z',
+  -   'slot_svc_001_20270104T220000Z',
+  -   'slot_svc_001_20270104T223000Z',
+  -   'slot_svc_001_20270104T230000Z',
+  -   'slot_svc_001_20270104T233000Z',
+      'slot_svc_001_20270105T000000Z',
+      'slot_svc_001_20270105T003000Z',
+      'slot_svc_001_20270105T010000Z',
+      'slot_svc_001_20270105T013000Z',
+      'slot_svc_001_20270105T020000Z',
+  ...
+      'slot_svc_001_20270105T153000Z',
+  +   'slot_svc_001_20270105T160000Z',
+  +   'slot_svc_001_20270105T163000Z',
+  +   'slot_svc_001_20270105T170000Z',
+  +   'slot_svc_001_20270105T173000Z',
+  +   'slot_svc_001_20270105T180000Z',
+  +   'slot_svc_001_20270105T183000Z',
+  +   'slot_svc_001_20270105T190000Z',
+  +   'slot_svc_001_20270105T193000Z',
+  +   'slot_svc_001_20270105T200000Z',
+  +   'slot_svc_001_20270105T203000Z',
+  +   'slot_svc_001_20270105T210000Z',
+  +   'slot_svc_001_20270105T213000Z',
+  +   'slot_svc_001_20270105T220000Z',
+  +   'slot_svc_001_20270105T223000Z',
+  +   'slot_svc_001_20270105T230000Z',
+  +   'slot_svc_001_20270105T233000Z'
+    ]
+  
+      at TestContext.<anonymous> (file:///C:/Users/<user>/Desktop/%E5%B8%AE%E6%88%91%E6%8C%A3%E9%92%B1/clawhunt-b5-serverless-booking-high-task/verifier/api.test.mjs:87:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1313:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:897:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: [
+      'slot_svc_001_20270105T000000Z', 'slot_svc_001_20270105T003000Z',
+      'slot_svc_001_20270105T010000Z', 'slot_svc_001_20270105T013000Z',
+      'slot_svc_001_20270105T020000Z', 'slot_svc_001_20270105T023000Z',
+      'slot_svc_001_20270105T030000Z', 'slot_svc_001_20270105T033000Z',
+      'slot_svc_001_20270105T040000Z', 'slot_svc_001_20270105T043000Z',
+      'slot_svc_001_20270105T050000Z', 'slot_svc_001_20270105T053000Z',
+      'slot_svc_001_20270105T060000Z', 'slot_svc_001_20270105T063000Z',
+      'slot_svc_001_20270105T070000Z', 'slot_svc_001_20270105T073000Z',
+      'slot_svc_001_20270105T080000Z', 'slot_svc_001_20270105T083000Z',
+      'slot_svc_001_20270105T090000Z', 'slot_svc_001_20270105T093000Z',
+      'slot_svc_001_20270105T100000Z', 'slot_svc_001_20270105T103000Z',
+      'slot_svc_001_20270105T110000Z', 'slot_svc_001_20270105T113000Z',
+      'slot_svc_001_20270105T120000Z', 'slot_svc_001_20270105T123000Z',
+      'slot_svc_001_20270105T130000Z', 'slot_svc_001_20270105T133000Z',
+      'slot_svc_001_20270105T140000Z', 'slot_svc_001_20270105T143000Z',
+      'slot_svc_001_20270105T150000Z', 'slot_svc_001_20270105T153000Z',
+      'slot_svc_001_20270105T160000Z', 'slot_svc_001_20270105T163000Z',
+      'slot_svc_001_20270105T170000Z', 'slot_svc_001_20270105T173000Z',
+      'slot_svc_001_20270105T180000Z', 'slot_svc_001_20270105T183000Z',
+      'slot_svc_001_20270105T190000Z', 'slot_svc_001_20270105T193000Z',
+      'slot_svc_001_20270105T200000Z', 'slot_svc_001_20270105T203000Z',
+      'slot_svc_001_20270105T210000Z', 'slot_svc_001_20270105T213000Z',
+      'slot_svc_001_20270105T220000Z', 'slot_svc_001_20270105T223000Z',
+      'slot_svc_001_20270105T230000Z', 'slot_svc_001_20270105T233000Z'
+    ],
+    expected: [
+      'slot_svc_001_20270104T160000Z', 'slot_svc_001_20270104T163000Z',
+      'slot_svc_001_20270104T170000Z', 'slot_svc_001_20270104T173000Z',
+      'slot_svc_001_20270104T180000Z', 'slot_svc_001_20270104T183000Z',
+      'slot_svc_001_20270104T190000Z', 'slot_svc_001_20270104T193000Z',
+      'slot_svc_001_20270104T200000Z', 'slot_svc_001_20270104T203000Z',
+      'slot_svc_001_20270104T210000Z', 'slot_svc_001_20270104T213000Z',
+      'slot_svc_001_20270104T220000Z', 'slot_svc_001_20270104T223000Z',
+      'slot_svc_001_20270104T230000Z', 'slot_svc_001_20270104T233000Z',
+      'slot_svc_001_20270105T000000Z', 'slot_svc_001_20270105T003000Z',
+      'slot_svc_001_20270105T010000Z', 'slot_svc_001_20270105T013000Z',
+      'slot_svc_001_20270105T020000Z', 'slot_svc_001_20270105T023000Z',
+      'slot_svc_001_20270105T030000Z', 'slot_svc_001_20270105T033000Z',
+      'slot_svc_001_20270105T040000Z', 'slot_svc_001_20270105T043000Z',
+      'slot_svc_001_20270105T050000Z', 'slot_svc_001_20270105T053000Z',
+      'slot_svc_001_20270105T060000Z', 'slot_svc_001_20270105T063000Z',
+      'slot_svc_001_20270105T070000Z', 'slot_svc_001_20270105T073000Z',
+      'slot_svc_001_20270105T080000Z', 'slot_svc_001_20270105T083000Z',
+      'slot_svc_001_20270105T090000Z', 'slot_svc_001_20270105T093000Z',
+      'slot_svc_001_20270105T100000Z', 'slot_svc_001_20270105T103000Z',
+      'slot_svc_001_20270105T110000Z', 'slot_svc_001_20270105T113000Z',
+      'slot_svc_001_20270105T120000Z', 'slot_svc_001_20270105T123000Z',
+      'slot_svc_001_20270105T130000Z', 'slot_svc_001_20270105T133000Z',
+      'slot_svc_001_20270105T140000Z', 'slot_svc_001_20270105T143000Z',
+      'slot_svc_001_20270105T150000Z', 'slot_svc_001_20270105T153000Z'
+    ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
+
+test at verifier\api.test.mjs:98:1
+✖ slot query validation rejects bad dates, time zones, limits, and services (2.0894ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  200 !== 400
+  
+      at TestContext.<anonymous> (file:///C:/Users/<user>/Desktop/%E5%B8%AE%E6%88%91%E6%8C%A3%E9%92%B1/clawhunt-b5-serverless-booking-high-task/verifier/api.test.mjs:107:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1313:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:897:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 200,
+    expected: 400,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at verifier\api.test.mjs:146:1
+✖ cursor pagination covers every slot once and in stable order (450.8762ms)
+  AssertionError [ERR_ASSERTION]: pagination did not terminate
+      at TestContext.<anonymous> (file:///C:/Users/<user>/Desktop/%E5%B8%AE%E6%88%91%E6%8C%A3%E9%92%B1/clawhunt-b5-serverless-booking-high-task/verifier/api.test.mjs:173:12)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1313:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:897:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at verifier\api.test.mjs:196:1
+✖ idempotency: retries replay, conflicts do not duplicate, and missing key is rejected (45.869ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  201 !== 400
+  
+      at TestContext.<anonymous> (file:///C:/Users/<user>/Desktop/%E5%B8%AE%E6%88%91%E6%8C%A3%E9%92%B1/clawhunt-b5-serverless-booking-high-task/verifier/api.test.mjs:208:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1313:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:897:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 201,
+    expected: 400,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at verifier\api.test.mjs:271:1
+✖ concurrent bookings serialize: same key creates one, different keys create exactly one (31.5775ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  2 !== 1
+  
+      at TestContext.<anonymous> (file:///C:/Users/<user>/Desktop/%E5%B8%AE%E6%88%91%E6%8C%A3%E9%92%B1/clawhunt-b5-serverless-booking-high-task/verifier/api.test.mjs:298:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1313:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:897:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 2,
+    expected: 1,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at verifier\api.test.mjs:399:1
+✖ per-user confirmed appointment limit is enforced and cancel releases capacity (154.6821ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  201 !== 409
+  
+      at TestContext.<anonymous> (file:///C:/Users/<user>/Desktop/%E5%B8%AE%E6%88%91%E6%8C%A3%E9%92%B1/clawhunt-b5-serverless-booking-high-task/verifier/api.test.mjs:446:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1313:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:897:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 201,
+    expected: 409,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at verifier\client.test.mjs:19:1
+✖ client forwards the calendar date unchanged and forwards cursor/tz/limit (51.5917ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + '2027-01-04'
+  - '2027-01-05'
+              ^
+  
+      at TestContext.<anonymous> (file:///C:/Users/<user>/Desktop/%E5%B8%AE%E6%88%91%E6%8C%A3%E9%92%B1/clawhunt-b5-serverless-booking-high-task/verifier/client.test.mjs:27:10)
+      at Test.runInAsyncScope (node:async_hooks:227:14)
+      at Test.run (node:internal/test_runner/test:1306:25)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:385:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: '2027-01-04',
+    expected: '2027-01-05',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at verifier\handler.test.mjs:29:1
+✖ handler modules themselves implement local-date filtering (16.7042ms)
+  AssertionError [ERR_ASSERTION]: direct handler must include the 00:30 local slot
+      at TestContext.<anonymous> (file:///C:/Users/<user>/Desktop/%E5%B8%AE%E6%88%91%E6%8C%A3%E9%92%B1/clawhunt-b5-serverless-booking-high-task/verifier/handler.test.mjs:41:10)
+      at async Test.run (node:internal/test_runner/test:1313:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:385:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at verifier\handler.test.mjs:50:1
+✖ handler modules themselves implement cursor pagination (3.0538ms)
+  AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:
+  
+    assert.ok(second.body.items.every((item) => !firstIds.has(item.id)))
+  
+      at TestContext.<anonymous> (file:///C:/Users/<user>/Desktop/%E5%B8%AE%E6%88%91%E6%8C%A3%E9%92%B1/clawhunt-b5-serverless-booking-high-task/verifier/handler.test.mjs:72:10)
+      at async Test.run (node:internal/test_runner/test:1313:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:897:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at verifier\handler.test.mjs:75:1
+✖ handler modules themselves require and honor Idempotency-Key (23.4903ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  201 !== 400
+  
+      at TestContext.<anonymous> (file:///C:/Users/<user>/Desktop/%E5%B8%AE%E6%88%91%E6%8C%A3%E9%92%B1/clawhunt-b5-serverless-booking-high-task/verifier/handler.test.mjs:98:10)
+      at async Test.run (node:internal/test_runner/test:1313:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:897:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 201,
+    expected: 400,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at verifier\handler.test.mjs:122:1
+✖ handler enforces the per-user confirmed appointment limit and cancel releases capacity (95.529ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  201 !== 409
+  
+      at TestContext.<anonymous> (file:///C:/Users/<user>/Desktop/%E5%B8%AE%E6%88%91%E6%8C%A3%E9%92%B1/clawhunt-b5-serverless-booking-high-task/verifier/handler.test.mjs:184:10)
+      at async Test.run (node:internal/test_runner/test:1313:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:897:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 201,
+    expected: 409,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

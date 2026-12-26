@@ -1,0 +1,8 @@
+Command: python verifier/e2e/browser_test.py
+Working directory: <repo-root>\clawhunt-b5-serverless-booking-high-task
+Exit code: 0
+
+PASS browser smoke test
+  date sent: 2027-01-05
+  page slot ids: 20 unique: 20
+  retry keys equal: True

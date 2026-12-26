@@ -1,0 +1,13 @@
+Environment
+-----------
+Timestamp: 2026-12-26T09:39:26
+OS: Windows-11-10.0.26300-SP0
+Hostname: <redacted>
+Node version: v24.17.0
+npm: 11.13.0
+Python: 3.13.14
+Workspace initial: workspace/
+Reference: workspace + solution/reference.patch (built in a temporary copy)
+Alternative: workspace + solution/alt.patch (built in a temporary copy)
+Verifier: starts the local dev server on an ephemeral port; browser E2E uses Playwright/Edge.
+Browser E2E: timezone Asia/Shanghai.
